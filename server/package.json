@@ -1,0 +1,25 @@
+{
+  "name": "CodeMeet",
+  "version": "1.0.0",
+  "description": "An online coding interview platform",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js"
+  },
+  "keywords": [
+    "interviews",
+    "collaboration",
+    "coding"
+  ],
+  "author": "Tirth",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "mongoose": "^8.19.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}
