@@ -39,6 +39,12 @@ if (ENV.NODE_ENV === "production") {
     });
 }
 
+// Global error handler middleware
+app.use((err, req, res, next) => {
+    console.error("Error occurred:", err.message || err);
+    res.status(500).json({ message: "Internal Server Error" });
+});
+
 const startServer = async () => {
     try {
         await connectDB();
