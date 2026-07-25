@@ -7,7 +7,7 @@ import {
   useSessionById,
 } from "../hooks/useSessions";
 import { PROBLEMS } from "../data/problems";
-import { executeCode } from "../lib/piston";
+import { executeCode } from "../lib/judge0";
 import Navbar from "../components/Navbar";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import CodeEditorPanel from "../components/CodeEditorPanel";
@@ -109,6 +109,33 @@ function SessionPage() {
     return (
       <div className="h-screen flex items-center justify-center font-sans bg-base-300">
         <p className="text-lg">Loading session...</p>
+      </div>
+    );
+  }
+
+  // 2nd person: show a joining screen while auto-join is in progress
+  if (joinSessionMutation.isPending) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center font-sans bg-base-300 gap-4">
+        <p className="text-xl font-bold">Joining session...</p>
+        <p className="text-sm text-base-content/60">
+          Please wait while you are being added to the session.
+        </p>
+      </div>
+    );
+  }
+
+  // 2nd person: if join failed, show error
+  if (joinSessionMutation.isError) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center font-sans bg-base-300 gap-4">
+        <p className="text-xl font-bold text-error">Failed to join session</p>
+        <p className="text-sm text-base-content/60">
+          {joinSessionMutation.error?.response?.data?.message || "Something went wrong."}
+        </p>
+        <button className="btn btn-sm btn-outline" onClick={() => navigate("/dashboard")}>
+          Back to Dashboard
+        </button>
       </div>
     );
   }
