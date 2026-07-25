@@ -1,26 +1,26 @@
-import { requireAuth } from "@clerk/express";
+import { getAuth } from "@clerk/express";
 import User from "../models/User.js";
 import { asyncHandler } from "./asyncHandler.js";
 
-export const protectRoute = [
-    requireAuth(),
-    asyncHandler(async (req, res, next) => {
-        const clerkId = req.auth().userId;
+export const protectRoute = asyncHandler(async (req, res, next) => {
+    const auth = getAuth(req);
 
-        if (!clerkId) {
-            return res.status(401).json({ message: "Unauthorized - invalid token" });
-        }
+    if (!auth.isAuthenticated) {
+        return res.status(401).json({
+            message: "Unauthorized",
+        });
+    }
 
-        // find user in db by clerk ID
-        const user = await User.findOne({ clerkId });
+    const user = await User.findOne({
+        clerkId: auth.userId,
+    });
 
-        if (!user) {
-            return res.status(404).json({ message: "User not found" });
-        }
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found",
+        });
+    }
 
-        // attach user to req
-        req.user = user;
-
-        next();
-    }),
-];
+    req.user = user;
+    next();
+});
