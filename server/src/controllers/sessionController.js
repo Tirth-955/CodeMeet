@@ -1,6 +1,8 @@
 import { chatClient, streamClient } from "../lib/stream.js";
 import Session from "../models/Session.js";
 import { asyncHandler } from "../middlewares/asyncHandler.js";
+import { cache } from "../services/cache.service.js";
+import { CACHE_KEYS } from "../constants/cacheKeys.js";
 
 export const createSession = asyncHandler(async (req, res) => {
     const { problem, difficulty } = req.body;
@@ -34,15 +36,26 @@ export const createSession = asyncHandler(async (req, res) => {
 
     await channel.create();
 
+    await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
+
     res.status(201).json({ session });
 });
 
-export const getActiveSessions = asyncHandler(async (_, res) => {
-    const sessions = await Session.find({ status: "active" })
-        .populate("host", "name profileImage email clerkId")
-        .populate("participant", "name profileImage email clerkId")
-        .sort({ createdAt: -1 })
-        .limit(20);
+export const getActiveSessions = asyncHandler(async (req, res) => {
+    // console.log(`Request URL: ${req.url}`);
+
+    const sessions = await cache.getOrSet(
+        CACHE_KEYS.ACTIVE_SESSIONS,
+        30,
+        async () => {
+            return await Session.find({ status: "active" })
+                .populate("host", "name profileImage email clerkId")
+                .populate("participant", "name profileImage email clerkId")
+                .sort({ createdAt: -1 })
+                .limit(20)
+                .lean();
+        }
+    );
 
     res.status(200).json({ sessions });
 });
@@ -102,6 +115,8 @@ export const joinSession = asyncHandler(async (req, res) => {
     session.participant = userId;
     await session.save();
 
+    await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
+
     const channel = chatClient.channel("messaging", session.callId);
     await channel.addMembers([clerkId]);
 
@@ -138,6 +153,8 @@ export const endSession = asyncHandler(async (req, res) => {
 
     session.status = "completed";
     await session.save();
+
+    await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
     res.status(200).json({ session, message: "Session ended successfully" });
 });
