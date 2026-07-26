@@ -4,6 +4,7 @@ import { asyncHandler } from "./asyncHandler.js";
 
 export const protectRoute = asyncHandler(async (req, res, next) => {
     const auth = getAuth(req);
+    // req.auth = auth;
 
     if (!auth.isAuthenticated) {
         return res.status(401).json({
@@ -22,5 +23,6 @@ export const protectRoute = asyncHandler(async (req, res, next) => {
     }
 
     req.user = user;
+    
     next();
 });
