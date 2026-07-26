@@ -2,6 +2,7 @@ import { chatClient, streamClient } from "../lib/stream.js";
 import Session from "../models/Session.js";
 import { asyncHandler } from "../middlewares/asyncHandler.js";
 import { cache } from "../services/cache.service.js";
+import { CACHE_KEYS } from "../constants/cacheKeys.js";
 
 export const createSession = asyncHandler(async (req, res) => {
     const { problem, difficulty } = req.body;
@@ -35,7 +36,7 @@ export const createSession = asyncHandler(async (req, res) => {
 
     await channel.create();
 
-    await cache.del("active_sessions");
+    await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
     res.status(201).json({ session });
 });
@@ -44,7 +45,7 @@ export const getActiveSessions = asyncHandler(async (req, res) => {
     // console.log(`Request URL: ${req.url}`);
 
     const sessions = await cache.getOrSet(
-        "active_sessions",
+        CACHE_KEYS.ACTIVE_SESSIONS,
         30,
         async () => {
             return await Session.find({ status: "active" })
@@ -114,7 +115,7 @@ export const joinSession = asyncHandler(async (req, res) => {
     session.participant = userId;
     await session.save();
 
-    await cache.del("active_sessions");
+    await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
     const channel = chatClient.channel("messaging", session.callId);
     await channel.addMembers([clerkId]);
@@ -153,7 +154,7 @@ export const endSession = asyncHandler(async (req, res) => {
     session.status = "completed";
     await session.save();
 
-    await cache.del("active_sessions");
+    await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
     res.status(200).json({ session, message: "Session ended successfully" });
 });

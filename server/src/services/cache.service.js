@@ -2,17 +2,30 @@ import { redis } from "../lib/redis.js";
 
 class CacheService {
     async get(key) {
-        return await redis.get(key);
+        try {
+            return await redis.get(key);
+        } catch (error) {
+            console.error("Redis GET Error:", error.message);
+            return null;
+        }
     }
 
     async set(key, value, ttl = 30) {
-        await redis.set(key, value, {
-            ex: ttl,
-        });
+        try {
+            await redis.set(key, value, {
+                ex: ttl,
+            });
+        } catch (error) {
+            console.error("Redis SET Error:", error.message);
+        }
     }
 
     async del(key) {
-        await redis.del(key);
+        try {
+            await redis.del(key);
+        } catch (error) {
+            console.error("Redis DEL Error:", error.message);
+        }
     }
 
     async getOrSet(key, ttl, callback) {
