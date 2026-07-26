@@ -14,7 +14,19 @@ import ActiveSessions from "../components/ActiveSessions";
 import RecentSessions from "../components/RecentSessions";
 import CreateSessionModal from "../components/CreateSessionModal";
 
+// import { useAuth } from "@clerk/clerk-react";
+// import { useEffect } from "react";
+
 function DashboardPage() {
+  // const { getToken } = useAuth();
+
+  // useEffect(() => {
+  //   (async () => {
+  //     const token = await getToken();
+  //     console.log("TOKEN:", token);
+  //   })();
+  // }, []);
+
   const navigate = useNavigate();
   const { user } = useUser();
   const [showCreateModal, setShowCreateModal] = useState(false);

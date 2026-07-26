@@ -8,7 +8,17 @@ import ProblemPage from "./pages/ProblemPage";
 import ProblemsPage from "./pages/ProblemsPage";
 import SessionPage from "./pages/SessionPage";
 
+import { useAuth } from "@clerk/clerk-react";
+import { useEffect } from "react";
+import { setAuthTokenGetter } from "./lib/axios";
+
 function App() {
+  const { getToken } = useAuth();
+
+  useEffect(() => {
+    setAuthTokenGetter(getToken);
+  }, [getToken]);
+
   const { isSignedIn, isLoaded } = useUser();
 
   // this will get rid of the flickering effect
