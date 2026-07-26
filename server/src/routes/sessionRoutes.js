@@ -9,15 +9,20 @@ import {
     getSessionById,
     joinSession,
 } from "../controllers/sessionController.js";
+import {
+    sessionLimiter,
+    apiLimiter,
+    joinLimiter,
+} from "../middlewares/rateLimit.js";
 
 const router = express.Router();
 
-router.post("/", protectRoute, createSession);
-router.get("/active", protectRoute, getActiveSessions);
-router.get("/my-recent", protectRoute, getMyRecentSessions);
+router.post("/", protectRoute, sessionLimiter, createSession);
+router.get("/active", protectRoute, apiLimiter, getActiveSessions);
+router.get("/my-recent", protectRoute, apiLimiter, getMyRecentSessions);
 
-router.get("/:id", protectRoute, getSessionById);
-router.post("/:id/join", protectRoute, joinSession);
-router.post("/:id/end", protectRoute, endSession);
+router.get("/:id", protectRoute, apiLimiter, getSessionById);
+router.post("/:id/join", protectRoute, joinLimiter, joinSession);
+router.post("/:id/end", protectRoute, joinLimiter, endSession);
 
 export default router;
