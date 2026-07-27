@@ -1,6 +1,10 @@
 import pino from "pino";
 
 export const logger = pino({
+    redact: [
+        "req.headers.authorization",
+    ],
+
     level: process.env.NODE_ENV === "production" ? "info" : "debug",
 
     transport:

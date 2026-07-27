@@ -11,17 +11,20 @@ import chatRoutes from "./routes/chatRoutes.js";
 import sessionRoutes from "./routes/sessionRoutes.js";
 import { apiLimiter } from "./middlewares/rateLimit.js";
 import { logger } from "./lib/logger.js";
+import { requestLogger } from "./middlewares/requestLogger.js";
 
 const app = express();
 
 const __dirname = path.resolve();
 
-app.use(express.json());
+app.use(requestLogger);
 
 app.use(cors({
     origin: ENV.CLIENT_URL,
     credentials: true,
 }));
+
+app.use(express.json());
 
 app.use(clerkMiddleware()); // this adds auth field to request object: req.auth()
 

@@ -38,12 +38,12 @@ class CacheService {
 
         if (cachedData) {
             // console.log(`Cache HIT: ${key}`);
-            logger.info({ KEY: key }, "Cache HIT: ");
+            logger.info({ cacheKey: key, }, "Cache hit");
             return cachedData;
         }
 
         // console.log(`Cache MISS: ${key}`);
-        logger.info({ KEY: key }, "Cache MISS: ");
+        logger.info({ cacheKey: key, }, "Cache miss");
 
         // Fetch fresh data
         const freshData = await callback();
