@@ -10,6 +10,7 @@ import { inngest, functions } from "./lib/inngest.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import sessionRoutes from "./routes/sessionRoutes.js";
 import { apiLimiter } from "./middlewares/rateLimit.js";
+import { logger } from "./lib/logger.js";
 
 const app = express();
 
@@ -50,7 +51,8 @@ if (ENV.NODE_ENV === "production") {
 
 // Global error handler middleware
 app.use((err, req, res, next) => {
-    console.error("Error occurred:", err.message || err);
+    // console.error("Error occurred:", err.message || err);
+    logger.error(err.message || err, "Error occurred: ");
     res.status(500).json({ message: "Internal Server Error" });
 });
 
@@ -58,10 +60,11 @@ const startServer = async () => {
     try {
         await connectDB();
         app.listen(ENV.PORT, () => {
-            console.log("Server is running on port:", ENV.PORT);
+            logger.info({ port: ENV.PORT }, "Server is running on port:");
         });
     } catch (error) {
-        console.error("Error starting the server", error);
+        // console.error("Error starting the server", error);
+        logger.error(error, "Error starting the server");
     }
 };
 

@@ -1,11 +1,13 @@
 import { redis } from "../lib/redis.js";
+import { logger } from "../lib/logger.js";
 
 class CacheService {
     async get(key) {
         try {
             return await redis.get(key);
         } catch (error) {
-            console.error("Redis GET Error:", error.message);
+            // console.error("Redis GET Error:", error.message);
+            logger.error(error.message, "Redis GET Error:");
             return null;
         }
     }
@@ -16,7 +18,8 @@ class CacheService {
                 ex: ttl,
             });
         } catch (error) {
-            console.error("Redis SET Error:", error.message);
+            // console.error("Redis SET Error:", error.message);
+            logger.error(error.message, "Redis SET Error:");
         }
     }
 
@@ -24,7 +27,8 @@ class CacheService {
         try {
             await redis.del(key);
         } catch (error) {
-            console.error("Redis DEL Error:", error.message);
+            // console.error("Redis DEL Error:", error.message);
+            logger.error(error.message, "Redis DEL Error:");
         }
     }
 
@@ -34,10 +38,12 @@ class CacheService {
 
         if (cachedData) {
             // console.log(`Cache HIT: ${key}`);
+            logger.info({ KEY: key }, "Cache HIT: ");
             return cachedData;
         }
 
         // console.log(`Cache MISS: ${key}`);
+        logger.info({ KEY: key }, "Cache MISS: ");
 
         // Fetch fresh data
         const freshData = await callback();
