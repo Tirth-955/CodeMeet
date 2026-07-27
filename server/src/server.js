@@ -10,17 +10,21 @@ import { inngest, functions } from "./lib/inngest.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import sessionRoutes from "./routes/sessionRoutes.js";
 import { apiLimiter } from "./middlewares/rateLimit.js";
+import { logger } from "./lib/logger.js";
+import { requestLogger } from "./middlewares/requestLogger.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
-
 const __dirname = path.resolve();
 
-app.use(express.json());
+app.use(requestLogger);
 
 app.use(cors({
     origin: ENV.CLIENT_URL,
     credentials: true,
 }));
+
+app.use(express.json());
 
 app.use(clerkMiddleware()); // this adds auth field to request object: req.auth()
 
@@ -31,14 +35,19 @@ app.use(apiLimiter);
 // await redis.set("test", "Hello Redis!");
 // const value = await redis.get("test");
 // console.log(value);
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        uptime: process.uptime(),
+        timestamp: new Date(),
+        version: "1.0.0"
+    });
+});
 
 app.use("/api/inngest", serve({ client: inngest, functions }));
+
 app.use("/api/chat", chatRoutes);
 app.use("/api/sessions", sessionRoutes);
-
-app.get("/health", (req, res) => {
-    res.status(200).json({ msg: "API IS UP AND RUNNING" });
-});
 
 if (ENV.NODE_ENV === "production") {
     app.use(express.static(path.join(__dirname, "../client/dist")));
@@ -48,20 +57,17 @@ if (ENV.NODE_ENV === "production") {
     });
 }
 
-// Global error handler middleware
-app.use((err, req, res, next) => {
-    console.error("Error occurred:", err.message || err);
-    res.status(500).json({ message: "Internal Server Error" });
-});
+app.use(errorHandler);
 
 const startServer = async () => {
     try {
         await connectDB();
         app.listen(ENV.PORT, () => {
-            console.log("Server is running on port:", ENV.PORT);
+            logger.info({ port: ENV.PORT }, "Server is running on port:");
         });
     } catch (error) {
-        console.error("Error starting the server", error);
+        // console.error("Error starting the server", error);
+        logger.error(error, "Error starting the server");
     }
 };
 
