@@ -1,6 +1,10 @@
 import { redis } from "../lib/redis.js";
 import { logger } from "../lib/logger.js";
 
+const cacheLogger = logger.child({
+    service: "cache",
+});
+
 class CacheService {
     async get(key) {
         try {
@@ -38,12 +42,12 @@ class CacheService {
 
         if (cachedData) {
             // console.log(`Cache HIT: ${key}`);
-            logger.info({ cacheKey: key, }, "Cache hit");
+            cacheLogger.info({ cacheKey: key, }, "Cache hit");
             return cachedData;
         }
 
         // console.log(`Cache MISS: ${key}`);
-        logger.info({ cacheKey: key, }, "Cache miss");
+        cacheLogger.info({ cacheKey: key, }, "Cache miss");
 
         // Fetch fresh data
         const freshData = await callback();
