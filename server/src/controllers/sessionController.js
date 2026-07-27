@@ -3,6 +3,8 @@ import Session from "../models/Session.js";
 import { asyncHandler } from "../middlewares/asyncHandler.js";
 import { cache } from "../services/cache.service.js";
 import { CACHE_KEYS } from "../constants/cacheKeys.js";
+import { ApiError } from "../utils/ApiError.js";
+import crypto from "crypto";
 
 export const createSession = asyncHandler(async (req, res) => {
     const { problem, difficulty } = req.body;
@@ -10,11 +12,11 @@ export const createSession = asyncHandler(async (req, res) => {
     const clerkId = req.user.clerkId;
 
     if (!problem || !difficulty) {
-        return res.status(400).json({ message: "Problem and difficulty are required" });
+        throw new ApiError(400, "Problem and difficulty are required");
     }
 
     // generate a unique call id for stream video
-    const callId = `session_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    const callId = `session_${crypto.randomUUID()}`;
 
     // create session in db
     const session = await Session.create({ problem, difficulty, host: userId, callId });
@@ -38,6 +40,18 @@ export const createSession = asyncHandler(async (req, res) => {
 
     await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
+    req.log.info(
+        {
+            requestId: req.id,
+            sessionId: session._id,
+            callId,
+            hostId: clerkId,
+            difficulty,
+            problem
+        },
+        "Session created"
+    );
+
     res.status(201).json({ session });
 });
 
@@ -57,6 +71,15 @@ export const getActiveSessions = asyncHandler(async (req, res) => {
         }
     );
 
+    req.log.debug(
+        {
+            requestId: req.id,
+            cacheKey: CACHE_KEYS.ACTIVE_SESSIONS,
+            total: sessions.length
+        },
+        "Fetched active sessions"
+    );
+
     res.status(200).json({ sessions });
 });
 
@@ -69,7 +92,17 @@ export const getMyRecentSessions = asyncHandler(async (req, res) => {
         $or: [{ host: userId }, { participant: userId }],
     })
         .sort({ createdAt: -1 })
-        .limit(20);
+        .limit(20)
+        .lean();
+
+    req.log.debug(
+        {
+            requestId: req.id,
+            userId,
+            total: sessions.length
+        },
+        "Fetched recent sessions"
+    );
 
     res.status(200).json({ sessions });
 });
@@ -79,11 +112,20 @@ export const getSessionById = asyncHandler(async (req, res) => {
 
     const session = await Session.findById(id)
         .populate("host", "name email profileImage clerkId")
-        .populate("participant", "name email profileImage clerkId");
+        .populate("participant", "name email profileImage clerkId")
+        .lean();
 
     if (!session) {
-        return res.status(404).json({ message: "Session not found" });
+        throw new ApiError(404, "Session not found");
     }
+
+    req.log.debug(
+        {
+            requestId: req.id,
+            sessionId: id
+        },
+        "Fetched session"
+    );
 
     res.status(200).json({ session });
 });
@@ -93,27 +135,44 @@ export const joinSession = asyncHandler(async (req, res) => {
     const userId = req.user._id;
     const clerkId = req.user.clerkId;
 
-    const session = await Session.findById(id);
+    const existingSession = await Session.findById(id);
+
+    if (!existingSession) {
+        throw new ApiError(404, "Session not found");
+    }
+
+    if (existingSession.host.equals(userId)) {
+        throw new ApiError(400, "Host cannot join their own session");
+    }
+
+    if (existingSession.status !== "active") {
+        throw new ApiError(400, "Session has ended");
+    }
+
+    const session = await Session.findOneAndUpdate(
+        {
+            _id: id,
+            participant: null,
+            status: "active"
+        },
+        {
+            participant: userId
+        },
+        {
+            new: true
+        }
+    );
 
     if (!session) {
-        return res.status(404).json({ message: "Session not found" });
+        throw new ApiError(409, "Session is already full");
     }
 
-    if (session.status !== "active") {
-        return res.status(400).json({ message: "Cannot join a completed session" });
-    }
-
-    if (session.host.toString() === userId.toString()) {
-        return res.status(400).json({ message: "Host cannot join their own session as participant" });
-    }
-
-    // check if session is already full - has a participant
-    if (session.participant) {
-        return res.status(409).json({ message: "Session is full" });
-    }
-
-    session.participant = userId;
-    await session.save();
+    req.log.info({
+        requestId: req.id,
+        sessionId: id,
+        participantId: userId,
+        clerkId
+    }, "Joined session");
 
     await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
@@ -130,17 +189,17 @@ export const endSession = asyncHandler(async (req, res) => {
     const session = await Session.findById(id);
 
     if (!session) {
-        return res.status(404).json({ message: "Session not found" });
+        throw new ApiError(404, "Session not found");
     }
 
     // check if user is the host
     if (session.host.toString() !== userId.toString()) {
-        return res.status(403).json({ message: "Only the host can end the session" });
+        throw new ApiError(403, "Only the host can end the session");
     }
 
     // check if session is already completed
     if (session.status === "completed") {
-        return res.status(400).json({ message: "Session is already completed" });
+        throw new ApiError(400, "Session is already completed");
     }
 
     // delete stream video call
@@ -153,6 +212,13 @@ export const endSession = asyncHandler(async (req, res) => {
 
     session.status = "completed";
     await session.save();
+
+    req.log.info({
+        requestId: req.id,
+        sessionId: id,
+        hostId: userId,
+        callId: session.callId,
+    }, "Ended session");
 
     await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 

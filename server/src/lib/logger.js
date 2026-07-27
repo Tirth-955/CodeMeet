@@ -1,7 +1,10 @@
 import pino from "pino";
+import { ENV } from "./env.js";
 
 export const logger = pino({
     level: process.env.NODE_ENV === "production" ? "info" : "debug",
+
+    timestamp: pino.stdTimeFunctions.isoTime,
 
     redact: {
         paths: [
@@ -13,7 +16,7 @@ export const logger = pino({
     },
 
     transport:
-        process.env.NODE_ENV !== "production"
+        ENV.NODE_ENV !== "production"
             ? {
                 target: "pino-pretty",
                 options: {

@@ -12,9 +12,9 @@ import sessionRoutes from "./routes/sessionRoutes.js";
 import { apiLimiter } from "./middlewares/rateLimit.js";
 import { logger } from "./lib/logger.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
-
 const __dirname = path.resolve();
 
 app.use(requestLogger);
@@ -35,14 +35,19 @@ app.use(apiLimiter);
 // await redis.set("test", "Hello Redis!");
 // const value = await redis.get("test");
 // console.log(value);
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        uptime: process.uptime(),
+        timestamp: new Date(),
+        version: "1.0.0"
+    });
+});
 
 app.use("/api/inngest", serve({ client: inngest, functions }));
+
 app.use("/api/chat", chatRoutes);
 app.use("/api/sessions", sessionRoutes);
-
-app.get("/health", (req, res) => {
-    res.status(200).json({ msg: "API IS UP AND RUNNING" });
-});
 
 if (ENV.NODE_ENV === "production") {
     app.use(express.static(path.join(__dirname, "../client/dist")));
@@ -52,12 +57,7 @@ if (ENV.NODE_ENV === "production") {
     });
 }
 
-// Global error handler middleware
-app.use((err, req, res, next) => {
-    // console.error("Error occurred:", err.message || err);
-    logger.error(err.message || err, "Error occurred: ");
-    res.status(500).json({ message: "Internal Server Error" });
-});
+app.use(errorHandler);
 
 const startServer = async () => {
     try {
