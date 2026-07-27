@@ -1,13 +1,17 @@
 {
   "name": "codemeet",
   "version": "1.0.0",
-  "description": "",
+  "description": "An online coding interview platform",
   "main": "src/server.js",
   "scripts": {
     "build": "npm install --prefix server && npm install --prefix client && npm run build --prefix client",
     "start": "npm run start --prefix server"
   },
-  "keywords": [],
+  "keywords": [
+    "interviews",
+    "collaboration",
+    "coding"
+  ],
   "author": "Tirth",
   "license": "ISC"
 }
