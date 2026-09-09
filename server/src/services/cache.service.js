@@ -46,12 +46,10 @@ class CacheService {
         const cachedData = await this.get(key);
 
         if (cachedData) {
-            // console.log(`Cache HIT: ${key}`);
             cacheLogger.info({ key }, "Cache hit");
             return cachedData;
         }
-        
-        // console.log(`Cache MISS: ${key}`);
+
         cacheLogger.info({ key }, "Cache miss");
 
         // Fetch fresh data

@@ -2,51 +2,63 @@ import pinoHttp from "pino-http";
 import { randomUUID } from "crypto";
 import { logger } from "../lib/logger.js";
 
+const isEmpty = (obj) =>
+    !obj || (typeof obj === "object" && Object.keys(obj).length === 0);
+
 export const requestLogger = pinoHttp({
     logger,
 
     genReqId: () => randomUUID(),
 
     autoLogging: {
-        ignore: (req) => req.method === "OPTIONS",
+        // Detailed by default, but skip noisy preflights and health probes.
+        ignore: (req) =>
+            req.method === "OPTIONS" ||
+            req.url === "/health" ||
+            req.url?.startsWith("/health?"),
     },
 
     customReceivedMessage(req) {
-        return `Incoming ${req.method} ${req.url}`;
+        return `-> Incoming ${req.method} ${req.url}`;
     },
 
     customSuccessMessage(req, res) {
-        return `${req.method} ${req.url} -> ${res.statusCode}`;
+        const ms = res.responseTime;
+        const suffix = typeof ms === "number" ? ` ${Math.round(ms)}ms` : "";
+        return `<- ${req.method} ${req.url} ${res.statusCode}${suffix}`;
     },
 
-    customErrorMessage(req, res) {
-        return `${req.method} ${req.url} -> ${res.statusCode}`;
+    customErrorMessage(req, res, err) {
+        const ms = res.responseTime;
+        const suffix = typeof ms === "number" ? ` ${Math.round(ms)}ms` : "";
+        const reason = err?.message ? ` : ${err.message}` : "";
+        return `<- ${req.method} ${req.url} ${res.statusCode}${suffix}${reason}`;
     },
 
     customProps(req) {
-        return {
-            requestId: req.id,
+        // Keep requestId top-level for messageFormat; ip already lives in req serializer.
+        const props = {};
+        if (req.id) props.requestId = req.id;
+        if (req.user?._id) props.userId = req.user._id;
+        if (req.user?.clerkId) props.clerkId = req.user.clerkId;
 
-            userId: req.user?._id,
+        const ua = req.headers["user-agent"];
+        if (ua) props.userAgent = ua.length > 80 ? `${ua.slice(0, 80)}…` : ua;
 
-            clerkId: req.user?.clerkId,
-
-            ip: req.ip,
-
-            userAgent: req.headers["user-agent"],
-        };
+        return props;
     },
 
     serializers: {
         req(req) {
-            return {
+            const out = {
                 id: req.id,
                 method: req.method,
                 url: req.url,
-                query: req.query,
-                params: req.params,
                 ip: req.ip,
             };
+            if (!isEmpty(req.query)) out.query = req.query;
+            if (!isEmpty(req.params)) out.params = req.params;
+            return out;
         },
 
         res(res) {

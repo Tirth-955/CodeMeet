@@ -20,7 +20,7 @@ export const connectDB = async () => {
             "Connected to MongoDB"
         );
     } catch (error) {
-        dbLogger.error(error, "Failed to connect to MongoDB");
-        process.exit(1); // 0 means success, 1 means failure
+        dbLogger.error({ err: error }, "Failed to connect to MongoDB");
+        process.exit(1);
     }
 };

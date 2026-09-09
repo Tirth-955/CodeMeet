@@ -33,12 +33,6 @@ app.use(clerkMiddleware()); // this adds auth field to request object: req.auth(
 
 app.use(apiLimiter);
 
-// Redis Debugging
-// import { redis } from "./lib/redis.js";
-// await redis.set("test", "Hello Redis!");
-// const value = await redis.get("test");
-// console.log(value);
-
 app.get("/health", async (req, res) => {
     let redisStatus = "down";
     try {
