@@ -47,7 +47,7 @@ export const createSession = asyncHandler(async (req, res) => {
             callId,
             hostId: clerkId,
             difficulty,
-            problem
+            problem,
         },
         "Session created"
     );
@@ -58,24 +58,20 @@ export const createSession = asyncHandler(async (req, res) => {
 export const getActiveSessions = asyncHandler(async (req, res) => {
     // console.log(`Request URL: ${req.url}`);
 
-    const sessions = await cache.getOrSet(
-        CACHE_KEYS.ACTIVE_SESSIONS,
-        30,
-        async () => {
-            return await Session.find({ status: "active" })
-                .populate("host", "name profileImage email clerkId")
-                .populate("participant", "name profileImage email clerkId")
-                .sort({ createdAt: -1 })
-                .limit(20)
-                .lean();
-        }
-    );
+    const sessions = await cache.getOrSet(CACHE_KEYS.ACTIVE_SESSIONS, 30, async () => {
+        return await Session.find({ status: "active" })
+            .populate("host", "name profileImage email clerkId")
+            .populate("participant", "name profileImage email clerkId")
+            .sort({ createdAt: -1 })
+            .limit(20)
+            .lean();
+    });
 
     req.log.debug(
         {
             requestId: req.id,
             cacheKey: CACHE_KEYS.ACTIVE_SESSIONS,
-            total: sessions.length
+            totalSessions: sessions.length,
         },
         "Fetched active sessions"
     );
@@ -99,7 +95,7 @@ export const getMyRecentSessions = asyncHandler(async (req, res) => {
         {
             requestId: req.id,
             userId,
-            total: sessions.length
+            totalSessions: sessions.length,
         },
         "Fetched recent sessions"
     );
@@ -122,7 +118,7 @@ export const getSessionById = asyncHandler(async (req, res) => {
     req.log.debug(
         {
             requestId: req.id,
-            sessionId: id
+            sessionId: id,
         },
         "Fetched session"
     );
@@ -153,13 +149,13 @@ export const joinSession = asyncHandler(async (req, res) => {
         {
             _id: id,
             participant: null,
-            status: "active"
+            status: "active",
         },
         {
-            participant: userId
+            participant: userId,
         },
         {
-            new: true
+            new: true,
         }
     );
 
@@ -167,12 +163,15 @@ export const joinSession = asyncHandler(async (req, res) => {
         throw new ApiError(409, "Session is already full");
     }
 
-    req.log.info({
-        requestId: req.id,
-        sessionId: id,
-        participantId: userId,
-        clerkId
-    }, "Joined session");
+    req.log.info(
+        {
+            requestId: req.id,
+            sessionId: id,
+            participantId: userId,
+            clerkId,
+        },
+        "Joined session"
+    );
 
     await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 
@@ -213,12 +212,15 @@ export const endSession = asyncHandler(async (req, res) => {
     session.status = "completed";
     await session.save();
 
-    req.log.info({
-        requestId: req.id,
-        sessionId: id,
-        hostId: userId,
-        callId: session.callId,
-    }, "Ended session");
+    req.log.info(
+        {
+            requestId: req.id,
+            sessionId: id,
+            hostId: userId,
+            callId: session.callId,
+        },
+        "Ended session"
+    );
 
     await cache.del(CACHE_KEYS.ACTIVE_SESSIONS);
 

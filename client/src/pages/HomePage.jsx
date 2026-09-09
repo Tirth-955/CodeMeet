@@ -10,9 +10,6 @@ function HomePage() {
           <Link to="/" className="text-2xl font-bold">
             CodeMeet
           </Link>
-          <p className="text-xs text-base-content/60">
-            Code Together, Learn Together
-          </p>
         </div>
         <SignInButton mode="modal">
           <button className="btn btn-sm btn-primary">Get Started</button>
@@ -23,9 +20,9 @@ function HomePage() {
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Hero Area */}
         <div className="py-8 space-y-4">
-          <h1 className="text-4xl font-extrabold">
+          {/* <h1 className="text-4xl font-extrabold">
             Code Together, Learn Together
-          </h1>
+          </h1> */}
           <p className="text-lg text-base-content/80 max-w-2xl">
             This is the ultimate website for collaborative coding interviews and
             pair programming. You can connect face-to-face with video chat, edit

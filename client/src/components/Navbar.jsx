@@ -14,9 +14,6 @@ function Navbar() {
           <Link to="/" className="text-xl font-bold">
             CodeMeet
           </Link>
-          <span className="text-xs text-base-content/60 block -mt-1">
-            Code Together
-          </span>
         </div>
 
         {/* Links */}

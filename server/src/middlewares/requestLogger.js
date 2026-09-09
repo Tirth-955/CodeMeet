@@ -1,9 +1,9 @@
 import pinoHttp from "pino-http";
 import { randomUUID } from "crypto";
 import { logger } from "../lib/logger.js";
+import { parseUserAgent } from "../lib/clientInfo.js";
 
-const isEmpty = (obj) =>
-    !obj || (typeof obj === "object" && Object.keys(obj).length === 0);
+const isEmpty = (obj) => !obj || (typeof obj === "object" && Object.keys(obj).length === 0);
 
 export const requestLogger = pinoHttp({
     logger,
@@ -11,11 +11,8 @@ export const requestLogger = pinoHttp({
     genReqId: () => randomUUID(),
 
     autoLogging: {
-        // Detailed by default, but skip noisy preflights and health probes.
         ignore: (req) =>
-            req.method === "OPTIONS" ||
-            req.url === "/health" ||
-            req.url?.startsWith("/health?"),
+            req.method === "OPTIONS" || req.url === "/health" || req.url?.startsWith("/health?"),
     },
 
     customReceivedMessage(req) {
@@ -36,14 +33,12 @@ export const requestLogger = pinoHttp({
     },
 
     customProps(req) {
-        // Keep requestId top-level for messageFormat; ip already lives in req serializer.
         const props = {};
-        if (req.id) props.requestId = req.id;
-        if (req.user?._id) props.userId = req.user._id;
-        if (req.user?.clerkId) props.clerkId = req.user.clerkId;
+        const userId = req.user?._id?.toString?.() ?? req.user?._id;
+        if (userId) props.userId = userId;
 
-        const ua = req.headers["user-agent"];
-        if (ua) props.userAgent = ua.length > 80 ? `${ua.slice(0, 80)}…` : ua;
+        const client = parseUserAgent(req.headers["user-agent"]);
+        if (client) props.client = client;
 
         return props;
     },
@@ -51,7 +46,6 @@ export const requestLogger = pinoHttp({
     serializers: {
         req(req) {
             const out = {
-                id: req.id,
                 method: req.method,
                 url: req.url,
                 ip: req.ip,

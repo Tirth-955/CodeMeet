@@ -25,9 +25,9 @@ export const logger = pino({
                     translateTime: "SYS:HH:MM:ss",
                     singleLine: false,
                     levelFirst: true,
-                    messageFormat:
-                        "{if service}[{service}] {end}{if requestId}#{requestId} {end}{msg}",
-                    ignore: "pid,hostname",
+                    // messageFormat:
+                    //     "{if service}[{service}] {end}{if req}{if req.id}{req.id} {end}{end}{msg}",
+                    // ignore: "pid,hostname,req.id",
                     hideObject: false,
                     errorLikeObjectPrint: true,
                 },
