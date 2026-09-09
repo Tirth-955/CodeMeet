@@ -38,6 +38,7 @@ app.use(apiLimiter);
 // await redis.set("test", "Hello Redis!");
 // const value = await redis.get("test");
 // console.log(value);
+
 app.get("/health", async (req, res) => {
     let redisStatus = "down";
     try {
@@ -75,11 +76,11 @@ const startServer = async () => {
         }
 
         app.listen(ENV.PORT, () => {
-            logger.info({ port: ENV.PORT }, "Server is running on port:");
+            logger.info({ port: ENV.PORT }, "Server started");
         });
     } catch (error) {
-        // console.error("Error starting the server", error);
-        logger.error(error, "Error starting the server");
+        logger.fatal({ err: error }, "Server startup failed");
+        process.exit(1);
     }
 };
 
