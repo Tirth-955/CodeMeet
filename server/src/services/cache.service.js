@@ -1,3 +1,5 @@
+// Graceful degradation: Redis failures fall back to MongoDB source
+// and are logged at warn level for observability — never silently swallowed.
 import { redis } from "../lib/redis.js";
 import { logger } from "../lib/logger.js";
 
@@ -9,9 +11,8 @@ class CacheService {
     async get(key) {
         try {
             return await redis.get(key);
-        } catch (error) {
-            // console.error("Redis GET Error:", error.message);
-            logger.error(error.message, "Redis GET Error:");
+        } catch (err) {
+            cacheLogger.warn({ err, key, op: "get" }, "cache get failed, falling back to source");
             return null;
         }
     }
@@ -21,18 +22,22 @@ class CacheService {
             await redis.set(key, value, {
                 ex: ttl,
             });
-        } catch (error) {
-            // console.error("Redis SET Error:", error.message);
-            logger.error(error.message, "Redis SET Error:");
+        } catch (err) {
+            cacheLogger.warn(
+                { err, key, op: "set" },
+                "cache set failed, continuing without caching"
+            );
         }
     }
 
     async del(key) {
         try {
             await redis.del(key);
-        } catch (error) {
-            // console.error("Redis DEL Error:", error.message);
-            logger.error(error.message, "Redis DEL Error:");
+        } catch (err) {
+            cacheLogger.warn(
+                { err, key, op: "del" },
+                "cache del failed, stale entries may persist until TTL"
+            );
         }
     }
 
@@ -42,12 +47,12 @@ class CacheService {
 
         if (cachedData) {
             // console.log(`Cache HIT: ${key}`);
-            cacheLogger.info({ cacheKey: key, }, "Cache hit");
+            cacheLogger.info({ cacheKey: key }, "Cache hit");
             return cachedData;
         }
 
         // console.log(`Cache MISS: ${key}`);
-        cacheLogger.info({ cacheKey: key, }, "Cache miss");
+        cacheLogger.info({ cacheKey: key }, "Cache miss");
 
         // Fetch fresh data
         const freshData = await callback();

@@ -13,16 +13,19 @@ import { apiLimiter } from "./middlewares/rateLimit.js";
 import { logger } from "./lib/logger.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
+import { pingRedis } from "./lib/redis.js";
 
 const app = express();
 const __dirname = path.resolve();
 
 app.use(requestLogger);
 
-app.use(cors({
-    origin: ENV.CLIENT_URL,
-    credentials: true,
-}));
+app.use(
+    cors({
+        origin: ENV.CLIENT_URL,
+        credentials: true,
+    })
+);
 
 app.use(express.json());
 
@@ -35,12 +38,21 @@ app.use(apiLimiter);
 // await redis.set("test", "Hello Redis!");
 // const value = await redis.get("test");
 // console.log(value);
-app.get("/health", (req, res) => {
+app.get("/health", async (req, res) => {
+    let redisStatus = "down";
+    try {
+        await pingRedis();
+        redisStatus = "up";
+    } catch {
+        // redis degraded — still 200, server itself is healthy
+    }
+
     res.status(200).json({
         status: "ok",
         uptime: process.uptime(),
         timestamp: new Date(),
-        version: "1.0.0"
+        version: "1.0.0",
+        services: { redis: redisStatus },
     });
 });
 
@@ -54,6 +66,14 @@ app.use(errorHandler);
 const startServer = async () => {
     try {
         await connectDB();
+
+        try {
+            await pingRedis();
+            logger.info("Redis connection verified");
+        } catch (err) {
+            logger.warn({ err }, "Redis unreachable at startup — continuing with degraded cache");
+        }
+
         app.listen(ENV.PORT, () => {
             logger.info({ port: ENV.PORT }, "Server is running on port:");
         });

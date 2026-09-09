@@ -123,17 +123,18 @@ INNGEST_SIGNING_KEY=
 ## Sessions
 
 ```
-POST   /api/sessions
-GET    /api/sessions
-GET    /api/sessions/:id
-DELETE /api/sessions/:id
+POST /api/sessions
+GET  /api/sessions/active
+GET  /api/sessions/my-recent
+GET  /api/sessions/:id
+POST /api/sessions/:id/join
+POST /api/sessions/:id/end
 ```
 
 ## Chat
 
 ```
-POST /api/chat
-GET  /api/chat/:sessionId
+GET /api/chat/token
 ```
 
 ## Health
